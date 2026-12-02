@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  googleId  String?  @unique
+  createdAt DateTime @default(now())
+  meals     Meal[]
+}
+
+model Meal {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eatenAt   DateTime   @default(now())
+  note      String?
+  items     MealItem[]
+  createdAt DateTime   @default(now())
+
+  @@index([userId, eatenAt])
+}
+
+model MealItem {
+  id         String @id @default(uuid())
+  mealId     String
+  meal       Meal   @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  name       String
+  grams      Float
+  calories   Float
+  proteinG   Float
+  fatG       Float
+  carbsG     Float  @default(0)
+  confidence Float?
+}

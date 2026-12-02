@@ -1,0 +1,27 @@
+-- CreateTable
+CREATE TABLE "Meal" (
+    "id" TEXT NOT NULL,
+    "eatenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "note" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Meal_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "MealItem" (
+    "id" TEXT NOT NULL,
+    "mealId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "grams" DOUBLE PRECISION NOT NULL,
+    "calories" DOUBLE PRECISION NOT NULL,
+    "proteinG" DOUBLE PRECISION NOT NULL,
+    "fatG" DOUBLE PRECISION NOT NULL,
+    "carbsG" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "confidence" DOUBLE PRECISION,
+
+    CONSTRAINT "MealItem_pkey" PRIMARY KEY ("id")
+);
+
+-- AddForeignKey
+ALTER TABLE "MealItem" ADD CONSTRAINT "MealItem_mealId_fkey" FOREIGN KEY ("mealId") REFERENCES "Meal"("id") ON DELETE CASCADE ON UPDATE CASCADE;

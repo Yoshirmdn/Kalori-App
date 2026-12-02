@@ -1,26 +1,57 @@
 @import "tailwindcss";
 
+/* dark mode lewat class .dark di <html> (bisa di-toggle manual) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --page: #f2f3f8;
+  --card: #ffffff;
+  --fg: #14141a;
+  --muted: #6c6f7d;
+  --line: #e6e8f0;
+  --inverse: #14141a;
+  --inverse-fg: #ffffff;
+
+  --tile-lilac: #d9c2ff;
+  --tile-orange: #ffbf85;
+  --tile-blue: #c3d0ff;
+  --tile-mint: #bff0d9;
+  --tile-rose: #ffd1e1;
+  --tile-sand: #fff0b8;
+}
+
+.dark {
+  --page: #0c0c10;
+  --card: #17171d;
+  --fg: #f5f5f7;
+  --muted: #9b9dab;
+  --line: #262630;
+  --inverse: #f5f5f7;
+  --inverse-fg: #14141a;
+
+  --tile-lilac: #34254f;
+  --tile-orange: #4d3017;
+  --tile-blue: #1f2750;
+  --tile-mint: #163a2c;
+  --tile-rose: #4a2233;
+  --tile-sand: #433a17;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-inverse: var(--inverse);
+  --color-inverse-fg: var(--inverse-fg);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+  --color-tile-lilac: var(--tile-lilac);
+  --color-tile-orange: var(--tile-orange);
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-mint: var(--tile-mint);
+  --color-tile-rose: var(--tile-rose);
+  --color-tile-sand: var(--tile-sand);
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
