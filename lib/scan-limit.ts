@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { todayWIB } from "@/utils/date";
+import { isPro } from "@/lib/plans";
 
 const int = (v: string | undefined, fallback: number) => {
   const n = Number.parseInt(v ?? "", 10);
@@ -9,10 +10,11 @@ const int = (v: string | undefined, fallback: number) => {
 export const userLimit = () => int(process.env.SCAN_DAILY_LIMIT, 10);
 export const globalLimit = () => int(process.env.SCAN_GLOBAL_DAILY_LIMIT, 0); // 0 = tanpa batas global
 
+export const proLimit = () => int(process.env.SCAN_PRO_DAILY_LIMIT, 0);
+
 const GLOBAL_KEY = "global";
 const userKey = (userId: string) => `user:${userId}`;
 
-// ambil 1 jatah secara atomik: hanya naik kalau count masih di bawah batas
 async function take(key: string, date: string, limit: number) {
   await prisma.scanUsage.upsert({
     where: { key_date: { key, date } },
@@ -35,21 +37,36 @@ async function give(key: string, date: string) {
 }
 
 export type ConsumeResult =
-  | { ok: true; date: string }
+  | { ok: true; date: string | null }
   | { ok: false; reason: "USER" | "GLOBAL"; limit: number };
 
 export async function consumeScan(userId: string): Promise<ConsumeResult> {
   const date = todayWIB();
   const gLimit = globalLimit();
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { proUntil: true },
+  });
+  const pro = isPro(user?.proUntil);
+
+  if (pro) {
+    const pLimit = proLimit();
+    if (pLimit === 0) return { ok: true, date: null };
+    if (!(await take(userKey(userId), date, pLimit))) {
+      return { ok: false, reason: "USER", limit: pLimit };
+    }
+    return { ok: true, date };
+  }
+
   const uLimit = userLimit();
 
-  // global dulu: kalau penuh, jatah user tidak perlu disentuh
   if (gLimit > 0 && !(await take(GLOBAL_KEY, date, gLimit))) {
     return { ok: false, reason: "GLOBAL", limit: gLimit };
   }
 
   if (!(await take(userKey(userId), date, uLimit))) {
-    if (gLimit > 0) await give(GLOBAL_KEY, date); 
+    if (gLimit > 0) await give(GLOBAL_KEY, date);
     return { ok: false, reason: "USER", limit: uLimit };
   }
 
@@ -58,7 +75,13 @@ export async function consumeScan(userId: string): Promise<ConsumeResult> {
 
 export async function refundScan(userId: string, date: string) {
   await give(userKey(userId), date);
-  if (globalLimit() > 0) await give(GLOBAL_KEY, date);
+  if (globalLimit() > 0) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { proUntil: true },
+    });
+    if (!isPro(user?.proUntil)) await give(GLOBAL_KEY, date);
+  }
 }
 
 export async function getScanUsage(userId: string) {
@@ -66,7 +89,29 @@ export async function getScanUsage(userId: string) {
   const row = await prisma.scanUsage.findUnique({
     where: { key_date: { key: userKey(userId), date } },
   });
-  const limit = userLimit();
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { proUntil: true },
+  });
+  const pro = isPro(user?.proUntil);
   const used = row?.count ?? 0;
-  return { used, limit, remaining: Math.max(0, limit - used) };
+
+  if (pro && proLimit() === 0) {
+    return {
+      used,
+      limit: null,
+      remaining: null,
+      isPro: true,
+      proUntil: user!.proUntil,
+    };
+  }
+
+  const limit = pro ? proLimit() : userLimit();
+  return {
+    used,
+    limit,
+    remaining: Math.max(0, limit - used),
+    isPro: pro,
+    proUntil: user?.proUntil ?? null,
+  };
 }

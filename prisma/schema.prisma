@@ -14,9 +14,11 @@ model User {
   image     String?
   googleId  String?  @unique
   createdAt DateTime @default(now())
+  proUntil  DateTime?       
   meals     Meal[]
   weights WeightLog[]
   profile UserProfile?
+  payments  Payment[]         
 }
 
 enum MealType {
@@ -107,4 +109,28 @@ model WeightLog {
 
   @@unique([userId, date])
   @@index([userId, date])
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  orderId     String        @unique
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan        String
+  months      Int
+  amount      Int
+  status      PaymentStatus @default(PENDING)
+  snapToken   String?
+  method      String?
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@index([userId, createdAt])
 }

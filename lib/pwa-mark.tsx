@@ -11,7 +11,7 @@ export default function Mark({ size, rounded = false }: Props) {
       <g
         fill="none"
         stroke="#14141a"
-        strokeWidth="26"
+        strokeWidth="30"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -19,8 +19,9 @@ export default function Mark({ size, rounded = false }: Props) {
         <path d="M302 150H362V210" />
         <path d="M362 302V362H302" />
         <path d="M210 362H150V302" />
-        <circle cx="256" cy="256" r="58" />
+        <circle cx="256" cy="256" r="74" />
       </g>
+      <circle cx="256" cy="256" r="34" fill="#14141a" />
     </svg>
   );
 }

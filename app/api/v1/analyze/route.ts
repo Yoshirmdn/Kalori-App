@@ -95,14 +95,14 @@ export async function POST(req: NextRequest) {
     if (!gate.ok) {
       const message =
         gate.reason === "USER"
-          ? `Batas scan harian (${gate.limit}x) sudah tercapai. Jatah kembali besok, atau catat manual.`
+          ? `Batas scan harian (${gate.limit}x) sudah tercapai. Upgrade ke Pro untuk scan tanpa batas, atau catat manual.`
           : "Layanan analisis sedang penuh hari ini. Coba lagi besok, atau catat manual.";
       return NextResponse.json(
         { success: false, status: 402, message },
         { status: 402 },
       );
     }
-    takenDate = gate.date;
+    takenDate = gate.date; // null untuk Pro tanpa batas → tidak ada yang perlu di-refund
 
     const result = await generateWithFallback(imageBase64, mimeType);
     const data = JSON.parse(result.text ?? '{"items":[]}');

@@ -2,8 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/utils/api";
-
-export type ScanUsage = { used: number; limit: number; remaining: number };
+export type ScanUsage = {
+  used: number;
+  limit: number | null;
+  remaining: number | null;
+  isPro: boolean;
+  proUntil: string | null;
+};
 
 export function useScanUsage() {
   const [usage, setUsage] = useState<ScanUsage | null>(null);

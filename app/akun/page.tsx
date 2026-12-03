@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, ShieldCheck, Target } from "lucide-react";
+import { ChevronRight, ShieldCheck, Sparkles, Target } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
+import { isPro } from "@/lib/plans";
 import AppShell from "@/components/fragments/AppShell";
 import BentoTile from "@/components/elements/BentoTile";
 import IconChip from "@/components/elements/IconChip";
@@ -41,7 +42,7 @@ async function AccountContent() {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { name: true, email: true },
+    select: { name: true, email: true, proUntil: true },
   });
   if (!user) redirect("/login");
 
@@ -64,6 +65,21 @@ async function AccountContent() {
           <p className="truncate text-sm opacity-70">{user.email}</p>
         </div>
       </BentoTile>
+
+      <Link href="/pricing" className={row}>
+        <IconChip>
+          <Sparkles size={20} />
+        </IconChip>
+        <span className="flex-1 font-medium">
+          {isPro(user.proUntil) ? "Kalori Pro aktif" : "Upgrade ke Pro"}
+          <span className="block text-sm font-normal text-muted">
+            {isPro(user.proUntil)
+              ? "Scan tanpa batas · perpanjang"
+              : "Scan makanan tanpa batas"}
+          </span>
+        </span>
+        <ChevronRight size={18} className="text-muted" />
+      </Link>
 
       <Link href="/onboarding" className={row}>
         <IconChip>
