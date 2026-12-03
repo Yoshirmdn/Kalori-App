@@ -90,6 +90,14 @@ export default function OnboardingPage() {
       setHeight(p.heightCm);
       setWeight(p.weightKg);
       setActivity(p.activity);
+
+      const w = Number(
+        new URLSearchParams(window.location.search).get("weight"),
+      );
+      if (Number.isFinite(w) && w >= 30 && w <= 250) {
+        setWeight(w);
+        setStep(1);
+      }
     });
   }, []);
 

@@ -55,3 +55,20 @@ export function formatDateLabel(date: string, today: string): string {
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }
+
+export const toDateWIB = (d: Date) =>
+  new Date(d.getTime() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+
+export function lastNDates(today: string, n: number): string[] {
+  return Array.from({ length: n }, (_, i) => shiftDate(today, i - (n - 1)));
+}
+
+export const formatWeekday = (date: string) =>
+  new Intl.DateTimeFormat("id-ID", { weekday: "short", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+
+export const formatShortDate = (date: string) =>
+  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
