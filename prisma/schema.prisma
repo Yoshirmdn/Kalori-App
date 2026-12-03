@@ -18,10 +18,18 @@ model User {
   profile UserProfile?
 }
 
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
 model Meal {
   id        String     @id @default(cuid())
   userId    String
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      MealType   @default(SNACK)
   eatenAt   DateTime   @default(now())
   note      String?
   items     MealItem[]

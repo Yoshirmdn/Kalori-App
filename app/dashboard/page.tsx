@@ -1,22 +1,35 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Camera, Target, UtensilsCrossed } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
 import { sumNutrition } from "@/utils/nutrition";
-import { greetingWIB, startOfTodayWIB } from "@/utils/date";
+import {
+  dayRangeWIB,
+  formatDateLabel,
+  greetingWIB,
+  parseDateParam,
+  todayWIB,
+} from "@/utils/date";
 import AppShell from "@/components/fragments/AppShell";
+import DateNav from "@/components/fragments/DateNav";
 import MacroSummary from "@/components/fragments/MacroSummary";
 import MealCard from "@/components/fragments/MealCard";
 import LogoutButton from "@/components/fragments/LogoutButton";
 import ThemeToggle from "@/components/fragments/ThemeToggle";
-import { Camera, Target, UtensilsCrossed } from "lucide-react";
 
-export default function DashboardPage() {
+type SearchParams = Promise<{ date?: string }>;
+
+export default function DashboardPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
     <AppShell>
       <Suspense fallback={<DashboardSkeleton />}>
-        <TodayContent />
+        <DayContent searchParams={searchParams} />
       </Suspense>
     </AppShell>
   );
@@ -36,17 +49,23 @@ function DashboardSkeleton() {
   );
 }
 
-async function TodayContent() {
+async function DayContent({ searchParams }: { searchParams: SearchParams }) {
   const userId = await getSessionUserId();
   if (!userId) redirect("/login");
+
+  const { date: dateParam } = await searchParams;
+  const today = todayWIB();
+  const date = parseDateParam(dateParam, today);
+  const isToday = date === today;
+  const { start, end } = dayRangeWIB(date);
 
   const [user, profile, meals] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
     prisma.userProfile.findUnique({ where: { userId } }),
     prisma.meal.findMany({
-      where: { userId, eatenAt: { gte: startOfTodayWIB() } },
+      where: { userId, eatenAt: { gte: start, lt: end } },
       include: { items: true },
-      orderBy: { eatenAt: "desc" },
+      orderBy: { eatenAt: "asc" },
     }),
   ]);
 
@@ -94,31 +113,49 @@ async function TodayContent() {
         <LogoutButton />
       </header>
 
-      <MacroSummary total={total} targets={targets} title="Hari ini" />
+      <DateNav date={date} today={today} />
 
-      <Link
-        href="/scan"
-        className="flex items-center justify-between rounded-[28px] bg-inverse p-4 text-inverse-fg transition active:scale-[0.99]"
-      >
-        <div>
-          <p className="text-sm opacity-70">Habis makan?</p>
-          <p className="text-lg font-semibold">Scan makanan</p>
-        </div>
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-inverse-fg text-inverse">
-          <Camera size={22} />
-        </span>
-      </Link>
+      <MacroSummary
+        total={total}
+        targets={targets}
+        title={isToday ? "Hari ini" : formatDateLabel(date, today)}
+      />
 
-      <h2 className="mt-2 px-1 font-semibold">Riwayat hari ini</h2>
+      {isToday && (
+        <Link
+          href="/scan"
+          className="flex items-center justify-between rounded-[28px] bg-inverse p-4 text-inverse-fg transition active:scale-[0.99]"
+        >
+          <div>
+            <p className="text-sm opacity-70">Habis makan?</p>
+            <p className="text-lg font-semibold">Scan makanan</p>
+          </div>
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-inverse-fg text-inverse">
+            <Camera size={22} />
+          </span>
+        </Link>
+      )}
+
+      <h2 className="mt-2 px-1 font-semibold">
+        {isToday ? "Riwayat hari ini" : "Catatan makan"}
+      </h2>
 
       {meals.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-[24px] border border-dashed border-line p-8 text-center text-sm text-muted">
           <UtensilsCrossed size={24} />
-          Belum ada makanan hari ini.
+          {isToday
+            ? "Belum ada makanan hari ini."
+            : "Tidak ada catatan di tanggal ini."}
         </div>
       ) : (
         meals.map((m) => (
-          <MealCard key={m.id} eatenAt={m.eatenAt} items={m.items} />
+          <MealCard
+            key={m.id}
+            id={m.id}
+            type={m.type}
+            eatenAt={m.eatenAt}
+            items={m.items}
+          />
         ))
       )}
     </main>

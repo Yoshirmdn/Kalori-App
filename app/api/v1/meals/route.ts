@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getUserId } from "@/lib/auth";
+import { cleanItems } from "@/lib/meal-items";
+import { defaultMealType, isMealType } from "@/utils/meal";
 
 export async function GET(req: NextRequest) {
   try {
@@ -42,10 +44,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { items } = await req.json().catch(() => ({}));
-    if (!Array.isArray(items) || items.length === 0) {
+    const { items, type } = await req.json().catch(() => ({}));
+
+    const clean = cleanItems(items);
+    if (!clean) {
       return NextResponse.json(
-        { success: false, status: 400, message: "items wajib diisi" },
+        { success: false, status: 400, message: "Data makanan tidak valid" },
         { status: 400 },
       );
     }
@@ -53,17 +57,8 @@ export async function POST(req: NextRequest) {
     const meal = await prisma.meal.create({
       data: {
         userId,
-        items: {
-          create: items.map((i: any) => ({
-            name: i.name,
-            grams: i.grams,
-            calories: i.calories,
-            proteinG: i.protein_g,
-            fatG: i.fat_g,
-            carbsG: i.carbs_g ?? 0,
-            confidence: i.confidence,
-          })),
-        },
+        type: isMealType(type) ? type : defaultMealType(),
+        items: { create: clean },
       },
       include: { items: true },
     });

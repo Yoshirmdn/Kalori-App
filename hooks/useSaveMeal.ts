@@ -2,13 +2,13 @@
 
 import { useCallback, useState } from "react";
 import { apiFetch } from "@/utils/api";
-import type { FoodItem } from "@/types/food";
+import type { FoodItem, MealType } from "@/types/food";
 
 export function useSaveMeal() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const save = useCallback(async (items: FoodItem[]) => {
+  const save = useCallback(async (items: FoodItem[], type: MealType) => {
     const valid = items.filter((i) => i.name.trim());
     if (valid.length === 0) {
       setError("Isi minimal satu makanan");
@@ -20,7 +20,7 @@ export function useSaveMeal() {
     try {
       const res = await apiFetch("/api/v1/meals", {
         method: "POST",
-        body: JSON.stringify({ items: valid }),
+        body: JSON.stringify({ items: valid, type }),
       });
       if (!res.success) {
         setError(res.message);

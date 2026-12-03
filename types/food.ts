@@ -8,5 +8,7 @@ export type Nutrition = {
 export type FoodItem = Nutrition & {
   name: string;
   grams: number;
-  confidence?: number; // 0 - 1
+  confidence?: number;
 };
+
+export type MealType = "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK";

@@ -1,25 +1,35 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, RotateCcw } from "lucide-react";
 import BentoTile from "@/components/elements/BentoTile";
 import Button from "@/components/elements/Button";
 import Spinner from "@/components/elements/Spinner";
 import CameraCapture from "@/components/fragments/CameraCapture";
+import MealTypePicker from "@/components/fragments/MealTypePicker";
 import ResultEditor from "@/components/fragments/ResultEditor";
 import ThemeToggle from "@/components/fragments/ThemeToggle";
 import { useAnalyzeFood } from "@/hooks/useAnalyzeFood";
 import { useSaveMeal } from "@/hooks/useSaveMeal";
+import { defaultMealType } from "@/utils/meal";
+import type { MealType } from "@/types/food";
 
 export default function ScanPage() {
   const router = useRouter();
   const { loading, error, preview, items, setItems, analyze, reset } =
     useAnalyzeFood();
   const { saving, error: saveError, save } = useSaveMeal();
+  const [type, setType] = useState<MealType>("SNACK");
+
+  // tebakan waktu makan dari jam sekarang (dilakukan setelah halaman tampil)
+  useEffect(() => {
+    setType(defaultMealType());
+  }, []);
 
   async function handleSave() {
     if (!items) return;
-    const ok = await save(items);
+    const ok = await save(items, type);
     if (ok) {
       router.push("/dashboard");
       router.refresh();
@@ -68,6 +78,7 @@ export default function ScanPage() {
 
       {items && (
         <>
+          <MealTypePicker value={type} onChange={setType} />
           <ResultEditor
             items={items}
             onChange={setItems}
