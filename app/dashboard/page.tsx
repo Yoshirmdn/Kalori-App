@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Camera, UtensilsCrossed } from "lucide-react";
 import prisma from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/auth";
 import { sumNutrition } from "@/utils/nutrition";
@@ -11,6 +10,7 @@ import MacroSummary from "@/components/fragments/MacroSummary";
 import MealCard from "@/components/fragments/MealCard";
 import LogoutButton from "@/components/fragments/LogoutButton";
 import ThemeToggle from "@/components/fragments/ThemeToggle";
+import { Camera, Target, UtensilsCrossed } from "lucide-react";
 
 export default function DashboardPage() {
   return (
@@ -40,14 +40,25 @@ async function TodayContent() {
   const userId = await getSessionUserId();
   if (!userId) redirect("/login");
 
-  const [user, meals] = await Promise.all([
+  const [user, profile, meals] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+    prisma.userProfile.findUnique({ where: { userId } }),
     prisma.meal.findMany({
       where: { userId, eatenAt: { gte: startOfTodayWIB() } },
       include: { items: true },
       orderBy: { eatenAt: "desc" },
     }),
   ]);
+
+  // belum punya target → isi dulu
+  if (!profile) redirect("/onboarding");
+
+  const targets = {
+    calories: profile.targetCalories,
+    protein_g: profile.targetProteinG,
+    fat_g: profile.targetFatG,
+    carbs_g: profile.targetCarbsG,
+  };
 
   const total = sumNutrition(
     meals.flatMap((m) =>
@@ -72,11 +83,18 @@ async function TodayContent() {
           <p className="text-sm text-muted">{greetingWIB()},</p>
           <h1 className="text-xl font-semibold leading-tight">{firstName}</h1>
         </div>
+        <Link
+          href="/onboarding"
+          aria-label="Ubah target"
+          className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-fg transition active:scale-95"
+        >
+          <Target size={20} />
+        </Link>
         <ThemeToggle />
         <LogoutButton />
       </header>
 
-      <MacroSummary total={total} title="Total hari ini" />
+      <MacroSummary total={total} targets={targets} title="Hari ini" />
 
       <Link
         href="/scan"
