@@ -86,8 +86,12 @@ export default function LoginPage() {
       )}
 
       <p className="px-2 text-center text-xs text-muted">
-        Dengan masuk, kamu menyetujui bahwa hasil scan berupa perkiraan dan
-        bukan pengganti saran dokter atau ahli gizi.
+        Dengan masuk, kamu menyetujui{" "}
+        <Link href="/privasi" className="underline">
+          Kebijakan Privasi
+        </Link>{" "}
+        dan memahami bahwa hasil scan berupa perkiraan, bukan pengganti saran
+        dokter atau ahli gizi.
       </p>
     </main>
   );

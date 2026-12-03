@@ -14,9 +14,9 @@ import {
 } from "@/utils/date";
 import AppShell from "@/components/fragments/AppShell";
 import DateNav from "@/components/fragments/DateNav";
+import InstallPrompt from "@/components/fragments/InstallPrompt";
 import MacroSummary from "@/components/fragments/MacroSummary";
 import MealCard from "@/components/fragments/MealCard";
-import LogoutButton from "@/components/fragments/LogoutButton";
 import ThemeToggle from "@/components/fragments/ThemeToggle";
 
 type SearchParams = Promise<{ date?: string }>;
@@ -69,7 +69,7 @@ async function DayContent({ searchParams }: { searchParams: SearchParams }) {
     }),
   ]);
 
-  // belum punya target → isi dulu
+  if (!user) redirect("/login");
   if (!profile) redirect("/onboarding");
 
   const targets = {
@@ -90,7 +90,7 @@ async function DayContent({ searchParams }: { searchParams: SearchParams }) {
     ),
   );
 
-  const firstName = user?.name?.split(" ")[0] ?? "kamu";
+  const firstName = user.name?.split(" ")[0] ?? "kamu";
 
   return (
     <main className="flex flex-col gap-3 p-4">
@@ -110,7 +110,6 @@ async function DayContent({ searchParams }: { searchParams: SearchParams }) {
           <Target size={20} />
         </Link>
         <ThemeToggle />
-        <LogoutButton />
       </header>
 
       <DateNav date={date} today={today} />
@@ -158,6 +157,8 @@ async function DayContent({ searchParams }: { searchParams: SearchParams }) {
           />
         ))
       )}
+
+      <InstallPrompt />
     </main>
   );
 }

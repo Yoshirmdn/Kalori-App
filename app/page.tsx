@@ -223,8 +223,14 @@ export default function LandingPage() {
         </Link>
       </BentoTile>
 
-      <footer className="mt-8 px-1 text-center text-xs text-muted">
-        Hasil berupa perkiraan dan bukan pengganti saran dokter atau ahli gizi.
+      <footer className="mt-8 flex flex-col items-center gap-2 px-1 text-center text-xs text-muted">
+        <p>
+          Hasil berupa perkiraan dan bukan pengganti saran dokter atau ahli
+          gizi.
+        </p>
+        <Link href="/privasi" className="underline">
+          Kebijakan privasi
+        </Link>
       </footer>
     </div>
   );

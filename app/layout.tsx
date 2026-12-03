@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { SPLASH, splashMedia } from "@/lib/pwa-splash";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -10,6 +11,20 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Kalori",
   description: "Hitung kalori, protein, dan lemak dari foto makanan",
+  applicationName: "Kalori",
+  icons: {
+    icon: [{ url: "/pwa-icon?size=192", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/pwa-icon?size=180", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Kalori",
+    statusBarStyle: "default",
+    startupImage: SPLASH.map((s) => ({
+      url: `/pwa-splash?w=${s.w}&h=${s.h}`,
+      media: splashMedia(s),
+    })),
+  },
 };
 
 export const viewport: Viewport = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -265,6 +266,14 @@ export default function OnboardingPage() {
               Ini perkiraan awal, bukan saran medis. Kalau kamu punya kondisi
               kesehatan tertentu, sedang hamil atau menyusui, konsultasikan dulu
               dengan dokter atau ahli gizi.
+            </p>
+            <p className="px-1 text-xs text-muted">
+              Dengan menyimpan, kamu menyetujui pemrosesan data tubuh dan
+              aktivitasmu untuk menghitung target, sesuai{" "}
+              <Link href="/privasi" className="underline">
+                Kebijakan Privasi
+              </Link>
+              .
             </p>
           </>
         )}
