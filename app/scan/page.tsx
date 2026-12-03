@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, RotateCcw } from "lucide-react";
+import { CircleAlert, PencilLine, RotateCcw } from "lucide-react";
 import BentoTile from "@/components/elements/BentoTile";
 import Button from "@/components/elements/Button";
 import Spinner from "@/components/elements/Spinner";
@@ -12,6 +12,7 @@ import ResultEditor from "@/components/fragments/ResultEditor";
 import ThemeToggle from "@/components/fragments/ThemeToggle";
 import { useAnalyzeFood } from "@/hooks/useAnalyzeFood";
 import { useSaveMeal } from "@/hooks/useSaveMeal";
+import { useScanUsage } from "@/hooks/useScanUsage";
 import { defaultMealType } from "@/utils/meal";
 import type { MealType } from "@/types/food";
 
@@ -20,12 +21,18 @@ export default function ScanPage() {
   const { loading, error, preview, items, setItems, analyze, reset } =
     useAnalyzeFood();
   const { saving, error: saveError, save } = useSaveMeal();
+  const { usage, refresh } = useScanUsage();
   const [type, setType] = useState<MealType>("SNACK");
 
   // tebakan waktu makan dari jam sekarang (dilakukan setelah halaman tampil)
   useEffect(() => {
     setType(defaultMealType());
   }, []);
+
+  async function handleSelect(file: File) {
+    await analyze(file);
+    refresh(); // sisa scan diperbarui, termasuk kalau analisis gagal
+  }
 
   async function handleSave() {
     if (!items) return;
@@ -37,13 +44,23 @@ export default function ScanPage() {
   }
 
   const message = error ?? saveError;
+  const exhausted = usage !== null && usage.remaining <= 0;
 
   return (
     <main className="flex flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">Scan makanan</h1>
-          <p className="text-sm text-muted">Foto, cek hasil, lalu simpan.</p>
+          <p className="text-sm text-muted">
+            {usage ? (
+              <>
+                Sisa scan hari ini: <b className="text-fg">{usage.remaining}</b>{" "}
+                dari {usage.limit}
+              </>
+            ) : (
+              "Foto, cek hasil, lalu simpan."
+            )}
+          </p>
         </div>
         <ThemeToggle />
       </header>
@@ -74,7 +91,28 @@ export default function ScanPage() {
         </BentoTile>
       )}
 
-      {!items && !loading && <CameraCapture onSelect={analyze} />}
+      {!items && !loading && (
+        <>
+          {exhausted ? (
+            <BentoTile
+              tone="sand"
+              className="flex flex-col gap-1 py-6 text-center"
+            >
+              <p className="font-semibold">Jatah scan hari ini sudah habis</p>
+              <p className="text-sm opacity-70">
+                Jatah kembali besok pagi. Sementara itu kamu tetap bisa mencatat
+                makanan secara manual.
+              </p>
+            </BentoTile>
+          ) : (
+            <CameraCapture onSelect={handleSelect} />
+          )}
+
+          <Button variant="secondary" onClick={() => setItems([])}>
+            <PencilLine size={18} /> Catat manual tanpa foto
+          </Button>
+        </>
+      )}
 
       {items && (
         <>

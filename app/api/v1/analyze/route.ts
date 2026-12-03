@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
 import { getUserId } from "@/lib/auth";
+import { consumeScan, refundScan } from "@/lib/scan-limit";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
+// urutan percobaan, pisahkan dengan koma
 const MODELS = (
   process.env.GEMINI_MODELS ?? "gemini-3.8-flash,gemini-3.5-flash-lite"
 )
@@ -57,6 +59,7 @@ async function generateWithFallback(imageBase64: string, mimeType: string) {
     } catch (e: any) {
       lastError = e;
       console.error(`[analyze] ${model} gagal:`, e?.status);
+      // hanya lanjut ke model berikutnya untuk error "model tidak ada / kuota / penuh"
       if (![404, 429, 503].includes(e?.status)) throw e;
     }
   }
@@ -64,8 +67,11 @@ async function generateWithFallback(imageBase64: string, mimeType: string) {
 }
 
 export async function POST(req: NextRequest) {
+  let userId: string | null = null;
+  let takenDate: string | null = null; // tanggal jatah yang diambil, untuk refund
+
   try {
-    const userId = await getUserId(req);
+    userId = await getUserId(req);
     if (!userId) {
       return NextResponse.json(
         { success: false, status: 401, message: "Unauthorized!" },
@@ -85,6 +91,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const gate = await consumeScan(userId);
+    if (!gate.ok) {
+      const message =
+        gate.reason === "USER"
+          ? `Batas scan harian (${gate.limit}x) sudah tercapai. Jatah kembali besok, atau catat manual.`
+          : "Layanan analisis sedang penuh hari ini. Coba lagi besok, atau catat manual.";
+      return NextResponse.json(
+        { success: false, status: 402, message },
+        { status: 402 },
+      );
+    }
+    takenDate = gate.date;
+
     const result = await generateWithFallback(imageBase64, mimeType);
     const data = JSON.parse(result.text ?? '{"items":[]}');
 
@@ -93,6 +112,14 @@ export async function POST(req: NextRequest) {
       { status: 200 },
     );
   } catch (e: any) {
+    // analisis gagal → jatah dikembalikan
+    if (userId && takenDate) {
+      await refundScan(userId, takenDate).catch((err) =>
+        console.error("[refund]", err),
+      );
+    }
+
+    // semua model kena batas kuota free tier
     if (e?.status === 429) {
       return NextResponse.json(
         {
